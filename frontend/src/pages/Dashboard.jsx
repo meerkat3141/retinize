@@ -220,11 +220,26 @@ export default function Dashboard() {
               Scan performed {formatDate(selected.created_at)}
             </p>
 
-            <img
-              className="dashboard__detail-image"
-              src={imageUrl(selected.image_url)}
-              alt="Uploaded retinal fundus photo for this scan"
-            />
+            <div className="scan__images">
+              <div className="scan__image-col">
+                <span className="field-label">Uploaded photo</span>
+                <img
+                  className="scan__result-image"
+                  src={imageUrl(selected.image_url)}
+                  alt="Uploaded retinal fundus photo for this scan"
+                />
+              </div>
+              {selected.gradcam_url && (
+                <div className="scan__image-col">
+                  <span className="field-label">Where the model focused</span>
+                  <img
+                    className="scan__result-image"
+                    src={imageUrl(selected.gradcam_url)}
+                    alt="Grad-CAM heatmap of the ordinal model's focus"
+                  />
+                </div>
+              )}
+            </div>
 
             <h3 className="dashboard__detail-label">{formatLabel(selected.predicted_label)}</h3>
             <p className="dashboard__detail-confidence">

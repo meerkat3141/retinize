@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+import cv2
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -44,6 +45,8 @@ database.init_db()
 def _to_record(row: dict) -> dict:
     row = dict(row)
     row["image_url"] = f"/uploads/{row.pop('image_filename')}"
+    gradcam_filename = row.pop("gradcam_filename", None)
+    row["gradcam_url"] = f"/uploads/{gradcam_filename}" if gradcam_filename else None
     return row
 
 
@@ -97,12 +100,20 @@ async def create_scan(
             detail="Something went wrong while analysing this image. Please try again.",
         ) from exc
 
+    gradcam_filename = None
+    gradcam_image = result.get("gradcam_image")
+    if gradcam_image is not None:
+        gradcam_filename = f"{uuid.uuid4().hex}_gradcam.png"
+        gradcam_bgr = cv2.cvtColor(gradcam_image, cv2.COLOR_RGB2BGR)
+        cv2.imwrite(str(UPLOADS_DIR / gradcam_filename), gradcam_bgr)
+
     created_at = datetime.now(timezone.utc).isoformat()
     record = database.create_scan(
         patient_name=patient_name,
         date_of_birth=date_of_birth,
         patient_note=patient_note or None,
         image_filename=stored_filename,
+        gradcam_filename=gradcam_filename,
         predicted_label=result["predicted_label"],
         confidence=result["confidence"],
         probabilities=result["probabilities"],

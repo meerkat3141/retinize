@@ -9,6 +9,7 @@ class ScanRecord(BaseModel):
     date_of_birth: str
     patient_note: Optional[str] = None
     image_url: str
+    gradcam_url: Optional[str] = None
     predicted_label: str
     confidence: float
     probabilities: Dict[str, float]

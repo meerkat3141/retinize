@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 # needed on some environments to expose pip-installed cuda libs to tensorflow
@@ -45,6 +46,12 @@ MODEL_B = keras.models.load_model(MODELS_DIR / "model_b_ordinal.keras", compile=
 RF = joblib.load(MODELS_DIR / "rf_model.pkl")
 print("[inference] models loaded.")
 
+# grad-cam model: shares model_b's weights, just also exposes the last conv layer
+_GRAD_MODEL = keras.models.Model(
+    inputs=MODEL_B.inputs,
+    outputs=[MODEL_B.get_layer(CONFIG["final_conv_layer"]).output, MODEL_B.output],
+)
+
 
 class PredictionError(Exception):
     pass
@@ -83,6 +90,29 @@ def rf_probabilities(features):
     return proba
 
 
+def generate_gradcam(img):
+    # heatmap of where the ordinal model's last conv layer is most active
+    # for its own output, resized and blended back onto the input image
+    x = tf.convert_to_tensor(img.astype("float32")[None, ...])
+    with tf.GradientTape() as tape:
+        conv_output, logits = _GRAD_MODEL(x)
+        target = tf.reduce_mean(logits[0])
+
+    grads = tape.gradient(target, conv_output)
+    pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
+    conv_output = conv_output[0]
+    heatmap = tf.reduce_sum(conv_output * pooled_grads, axis=-1)
+    heatmap = tf.maximum(heatmap, 0)
+    heatmap = (heatmap / (tf.reduce_max(heatmap) + 1e-8)).numpy()
+
+    heatmap = cv2.resize(heatmap, (img.shape[1], img.shape[0]))
+    heatmap_bgr = cv2.applyColorMap(np.uint8(255 * heatmap), cv2.COLORMAP_JET)
+    heatmap_rgb = cv2.cvtColor(heatmap_bgr, cv2.COLOR_BGR2RGB).astype("float32")
+
+    overlay = 0.55 * img.astype("float32") + 0.45 * heatmap_rgb
+    return np.clip(overlay, 0, 255).astype(np.uint8)
+
+
 def ensemble_predict(image_path):
     try:
         img = preprocess(image_path)
@@ -106,13 +136,19 @@ def ensemble_predict(image_path):
 
     proba_ens = (proba_a + proba_b + proba_rf) / 3.0
     per_model = [int(proba_a.argmax()), pred_b, int(proba_rf.argmax())]
-    return proba_ens, per_model
+    return proba_ens, per_model, img
 
 
 def predict(image_path):
-    proba, per_model = ensemble_predict(image_path)
+    proba, per_model, img = ensemble_predict(image_path)
     pred = int(proba.argmax())
     confidence = float(proba[pred])
+
+    try:
+        gradcam_image = generate_gradcam(img)
+    except Exception as exc:
+        print(f"[inference] gradcam failed: {exc}")
+        gradcam_image = None
 
     return {
         "predicted_label": LABELS[pred],
@@ -121,4 +157,5 @@ def predict(image_path):
         "probabilities": {LABELS[i]: float(proba[i]) for i in range(NUM_CLASSES)},
         "models_disagree": len(set(per_model)) > 1,
         "low_confidence": confidence < LOW_CONFIDENCE,
+        "gradcam_image": gradcam_image,
     }

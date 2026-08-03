@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS scans (
     date_of_birth TEXT NOT NULL,
     patient_note TEXT,
     image_filename TEXT NOT NULL,
+    gradcam_filename TEXT,
     predicted_label TEXT NOT NULL,
     confidence REAL NOT NULL,
     probabilities TEXT NOT NULL,
@@ -41,6 +42,9 @@ def get_connection():
 def init_db():
     with get_connection() as conn:
         conn.execute(SCHEMA)
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(scans)")}
+        if "gradcam_filename" not in columns:
+            conn.execute("ALTER TABLE scans ADD COLUMN gradcam_filename TEXT")
 
 
 def _row_to_dict(row):
@@ -55,6 +59,7 @@ def create_scan(
     date_of_birth,
     patient_note,
     image_filename,
+    gradcam_filename,
     predicted_label,
     confidence,
     probabilities,
@@ -65,14 +70,16 @@ def create_scan(
             """
             INSERT INTO scans (
                 patient_name, date_of_birth, patient_note, image_filename,
-                predicted_label, confidence, probabilities, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                gradcam_filename, predicted_label, confidence, probabilities,
+                created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 patient_name,
                 date_of_birth,
                 patient_note,
                 image_filename,
+                gradcam_filename,
                 predicted_label,
                 confidence,
                 json.dumps(probabilities),

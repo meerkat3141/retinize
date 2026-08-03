@@ -88,6 +88,27 @@
   flex-wrap: wrap;
 }
 
+.scan__images {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.scan__image-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scan__result-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: #000;
+}
+
 .scan__eyebrow {
   font-size: 0.78rem;
   font-weight: 600;

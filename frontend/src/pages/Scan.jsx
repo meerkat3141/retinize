@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import SpecularButton from '../components/SpecularButton';
 import ProbabilityChart from '../components/ProbabilityChart';
-import { createScan, overrideScan, ApiError } from '../api';
+import { createScan, overrideScan, imageUrl, ApiError } from '../api';
 import { useConfig } from '../ConfigContext';
 import './Scan.css';
 
@@ -213,6 +213,27 @@ export default function Scan() {
             >
               Start a new scan
             </SpecularButton>
+          </div>
+
+          <div className="scan__images">
+            <div className="scan__image-col">
+              <span className="field-label">Uploaded photo</span>
+              <img className="scan__result-image" src={imageUrl(scan.image_url)} alt="Uploaded fundus photo" />
+            </div>
+            {scan.gradcam_url && (
+              <div className="scan__image-col">
+                <span className="field-label">Where the model focused</span>
+                <img
+                  className="scan__result-image"
+                  src={imageUrl(scan.gradcam_url)}
+                  alt="Grad-CAM heatmap of the ordinal model's focus"
+                />
+                <p className="field-hint">
+                  Highlights the regions the ordinal model weighted most heavily,
+                  warmer colours mean more influence on its result.
+                </p>
+              </div>
+            )}
           </div>
 
           <h2 className="scan__result-label">{formatLabel(scan.predicted_label)}</h2>
