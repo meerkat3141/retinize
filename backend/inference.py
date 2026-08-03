@@ -1,27 +1,9 @@
-"""Model loading and ensemble prediction.
-
-Three models run on every image and their probability vectors are averaged:
-
-    softmax CNN   - EfficientNetB0, 5 logits -> softmax
-    ordinal CNN   - EfficientNetB0, 4 threshold logits -> cumulative decode
-    random forest - handcrafted image features -> predict_proba
-
-The ordinal model's raw sigmoids are cumulative ("P(severity > k)"), a
-different quantity from a per-class probability. Averaging them directly
-would be meaningless, so they are decoded into a proper 5-class
-distribution first, see ordinal_decode().
-
-Class names and the ordinal decode parameters come from model_config.json,
-not from constants in this file.
-"""
-
 import json
 from pathlib import Path
 
 import numpy as np
 
-# Makes the pip CUDA libraries visible to TF. Not present on Hugging Face
-# Spaces, where the image already has them on the loader path.
+# needed on some environments to expose pip-installed cuda libs to tensorflow
 try:
     import cuda_setup  # noqa: F401
 except ImportError:
@@ -45,27 +27,18 @@ _ORD = CONFIG["ordinal_decode"]
 ORD_THRESHOLD = _ORD["threshold"]
 ORD_EPS = _ORD["eps"]
 
-# Below this the result is presented as uncertain regardless of agreement.
 LOW_CONFIDENCE = 0.50
 
-# Pin to one GPU and grow memory on demand. Without this TF reserves almost
-# all memory on EVERY visible GPU the moment it initialises, which on a
-# shared box starves whatever else is training. Must run before the models
-# below are loaded, devices cannot be reconfigured once initialised.
+# must run before models load, avoids one gpu grabbing all memory on a shared box
 _GPUS = tf.config.list_physical_devices("GPU")
 if _GPUS:
     try:
         tf.config.set_visible_devices(_GPUS[0], "GPU")
         tf.config.experimental.set_memory_growth(_GPUS[0], True)
-    except RuntimeError as exc:  # already initialised elsewhere in-process
+    except RuntimeError as exc:
         print(f"[inference] could not pin GPU: {exc}")
 
-# --------------------------------------------------------------------------
-# Model singletons, loaded once at import, never per request.
-#
-# compile=False: the ordinal model was compiled with the notebook's custom
-# ordinal_loss, which is not importable here and is not needed for inference.
-# --------------------------------------------------------------------------
+# compile=False: custom training loss isn't needed for inference
 print("[inference] loading models ...")
 MODEL_A = keras.models.load_model(MODELS_DIR / "model_a_softmax.keras", compile=False)
 MODEL_B = keras.models.load_model(MODELS_DIR / "model_b_ordinal.keras", compile=False)
@@ -74,35 +47,18 @@ print("[inference] models loaded.")
 
 
 class PredictionError(Exception):
-    """Raised when an uploaded file cannot be read or processed as an image."""
+    pass
 
 
 def softmax_probabilities(logits):
-    """Numerically stable softmax over the last axis."""
     z = logits - logits.max(axis=-1, keepdims=True)
     e = np.exp(z)
     return e / e.sum(axis=-1, keepdims=True)
 
 
 def ordinal_decode(logits):
-    """Turn cumulative threshold logits into a per-class probability vector.
-
-    The head emits P(severity > k) for k = 0..3, so the raw sigmoids are
-    cumulative and monotonically decreasing in principle. Averaging them
-    with the other models' per-class probabilities would be comparing
-    different quantities, so they are differenced into a proper
-    distribution first.
-
-    Transcribed from CONFIG["ordinal_decode"]:
-        pred  = (sigmoid(logits) > threshold).sum()
-        mono  = minimum.accumulate(cum)        # repair non-monotonic output
-        p[0]  = 1 - mono[0]
-        p[k]  = clip(mono[k-1] - mono[k], 0, None)
-        p[-1] = mono[-1]
-        p    /= p.sum() + eps
-
-    Returns (predicted_class, probability_vector).
-    """
+    # the ordinal head outputs cumulative p(severity > k), not per-class
+    # probabilities, so decode it into a proper distribution before averaging
     cum = 1.0 / (1.0 + np.exp(-np.asarray(logits, dtype="float64")))
     pred = int((cum > ORD_THRESHOLD).sum())
 
@@ -118,11 +74,8 @@ def ordinal_decode(logits):
 
 
 def rf_probabilities(features):
-    """RF probabilities widened to all NUM_CLASSES columns.
-
-    predict_proba only carries columns for classes seen in training, so map
-    through rf.classes_ rather than assuming column i means class i.
-    """
+    # predict_proba only has columns for classes seen in training, so map
+    # through rf.classes_ rather than assuming column i is class i
     raw = RF.predict_proba(features.reshape(1, -1))[0]
     proba = np.zeros(NUM_CLASSES, dtype="float64")
     for col, cls in enumerate(RF.classes_):
@@ -131,16 +84,8 @@ def rf_probabilities(features):
 
 
 def ensemble_predict(image_path):
-    """Run all three models and average them into one distribution.
-
-    Returns (ensemble_proba, per_model_predicted_classes). The per-model
-    classes are used only to detect internal disagreement, they are not
-    shown to the user as separate results.
-    """
     try:
-        # preprocess() takes a PATH, not an array: it reads the file, crops
-        # the fundus to its bounding box, resizes and applies CLAHE.
-        img = preprocess(image_path)  # uint8 RGB, 380x380
+        img = preprocess(image_path)
     except Exception as exc:
         raise PredictionError(
             "This file could not be read as an image. Please upload a "
@@ -153,7 +98,7 @@ def ensemble_predict(image_path):
             "standard photo file such as JPG or PNG."
         )
 
-    x = img.astype("float32")  # EfficientNet rescales internally
+    x = img.astype("float32")
 
     proba_a = softmax_probabilities(MODEL_A.predict(x[None, ...], verbose=0)[0])
     pred_b, proba_b = ordinal_decode(MODEL_B.predict(x[None, ...], verbose=0)[0])
@@ -165,12 +110,6 @@ def ensemble_predict(image_path):
 
 
 def predict(image_path):
-    """High level entry point used by the API layer.
-
-    Returns a dict with the predicted label, per class probabilities (in
-    label order), a confidence score, and whether the models disagreed
-    enough that the result should be flagged as uncertain internally.
-    """
     proba, per_model = ensemble_predict(image_path)
     pred = int(proba.argmax())
     confidence = float(proba[pred])

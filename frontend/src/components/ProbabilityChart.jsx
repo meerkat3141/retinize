@@ -2,9 +2,7 @@ import './ProbabilityChart.css';
 
 const LABEL_ORDER = ['no dr', 'mild', 'moderate', 'severe', 'proliferative'];
 
-// Light to dark ramp, one neutral hue only, encodes severity order rather
-// than identity. A 1px ink stroke keeps every bar visible against the dark
-// card surface even where the fill itself is nearly black.
+// light to dark ramp encodes severity order, not category
 const RAMP = ['#e9e9e7', '#c3c3bf', '#9b9b96', '#6d6d68', '#403f3b'];
 
 function formatLabel(label) {

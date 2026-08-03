@@ -1,12 +1,8 @@
 import { useRef, useEffect } from 'react';
 import './CursorGrid.css';
 
-// Adapted from React Bits (reactbits.dev) CursorGrid, JS + CSS variant.
-// Original listens for pointer events on its own container, which only works
-// when the grid itself is the interactive surface. Here it sits fixed behind
-// the whole app as a background, so pointer tracking is moved to `window`
-// and positions are translated through the canvas's own bounding rect. This
-// is the only structural change, the drawing logic is untouched.
+// adapted from react bits (reactbits.dev): pointer tracking moved from the
+// container to window, since this sits behind other content as a background
 
 const FALLOFF_CURVES = {
   linear: t => t,
@@ -259,8 +255,6 @@ const CursorGrid = ({
     rebuild();
     wake();
 
-    // Bound to window (not the container) so the grid still lights up under
-    // interactive content stacked above it.
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerdown', onPointerDown);
 

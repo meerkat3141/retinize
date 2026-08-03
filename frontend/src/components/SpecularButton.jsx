@@ -2,7 +2,7 @@ import { useRef, useEffect } from 'react';
 import { Renderer, Program, Mesh, Triangle, Color } from 'ogl';
 import './SpecularButton.css';
 
-// From React Bits (reactbits.dev), JS + CSS variant, unmodified.
+// from react bits (reactbits.dev), unmodified
 
 const PAD = 20;
 

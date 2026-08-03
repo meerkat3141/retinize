@@ -71,7 +71,7 @@
   width: 100%;
 }
 
-/* Canvas extends past the button so the rim glow can bleed outside the edge */
+/* canvas extends past the button so the glow can bleed outside the edge */
 .specular-button__fx {
   position: absolute;
   inset: -20px;

@@ -1,5 +1,3 @@
-"""Pydantic request and response models for the API."""
-
 from typing import Dict, Optional
 
 from pydantic import BaseModel, Field

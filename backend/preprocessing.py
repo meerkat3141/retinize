@@ -1,13 +1,5 @@
-"""Preprocessing + Random Forest features for the DR severity models.
-
-Both functions are copied verbatim from diabetic_retinopathy_updated.ipynb
-(cells 7 and 10). Their logic is unmodified. Changing anything here will
-silently invalidate the trained models, which were fitted on these exact
-transforms.
-
-`img_size` is defined at module level because the notebook's `preprocess`
-references it as a global.
-"""
+# copied verbatim from the training notebook, do not change: the trained
+# models were fitted on these exact transforms
 
 import cv2
 import numpy as np
@@ -16,7 +8,6 @@ from skimage.feature import local_binary_pattern
 img_size = 380
 
 
-# --- verbatim from notebook cell 7 ----------------------------------------
 def preprocess(path):
     img = cv2.imread(str(path))
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
@@ -33,7 +24,6 @@ def preprocess(path):
     return img.astype(np.uint8)
 
 
-# --- verbatim from notebook cell 10 ---------------------------------------
 def extract_features(img):
     gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
     feats = []

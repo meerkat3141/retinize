@@ -1,10 +1,3 @@
-"""FastAPI backend for the diabetic retinopathy severity demo.
-
-Loads the three models once at startup (via the `inference` module import)
-and exposes endpoints to run a scan, list past scans, fetch one scan's full
-detail, and override a stored classification.
-"""
-
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,8 +14,8 @@ BACKEND_DIR = Path(__file__).resolve().parent
 UPLOADS_DIR = BACKEND_DIR / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
 
-# Plain language gloss for each severity grade, shown to the user instead of
-# the terse dataset label.
+# plain language gloss for each severity grade, shown to the user instead
+# of the terse dataset label
 DESCRIPTIONS = {
     "no dr": "No signs of diabetic retinopathy were detected in this image.",
     "mild": "Findings consistent with mild non proliferative diabetic retinopathy.",

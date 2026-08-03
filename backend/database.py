@@ -1,10 +1,5 @@
-"""SQLite storage for scan records.
-
-Uses the stdlib sqlite3 module directly rather than an ORM, the schema is
-small and simple enough that an ORM would add indirection without adding
-value. One connection is opened per call, sqlite3 handles this cheaply and
-it keeps the module safe to use from FastAPI's threaded request handling.
-"""
+# plain sqlite3, no orm: schema is small enough not to need one, and a
+# fresh connection per call keeps this safe under fastapi's threaded requests
 
 import json
 import sqlite3
