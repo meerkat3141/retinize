@@ -1,0 +1,55 @@
+{
+  "class_names": {
+    "0": "no dr",
+    "1": "mild",
+    "2": "moderate",
+    "3": "severe",
+    "4": "proliferative"
+  },
+  "labels": [
+    "no dr",
+    "mild",
+    "moderate",
+    "severe",
+    "proliferative"
+  ],
+  "num_classes": 5,
+  "img_size": 380,
+  "backbone": "EfficientNetB0",
+  "final_conv_layer": "top_conv",
+  "model_input": {
+    "dtype": "float32",
+    "value_range": [
+      0,
+      255
+    ],
+    "shape": [
+      380,
+      380,
+      3
+    ],
+    "note": "output of preprocessing.preprocess(path), cast to float32"
+  },
+  "ordinal_decode": {
+    "activation": "sigmoid",
+    "threshold": 0.5,
+    "n_thresholds": 4,
+    "predicted_class": "(sigmoid(logits) > threshold).sum(axis=1)",
+    "monotonic": "np.minimum.accumulate(cum, axis=1)",
+    "eps": 1e-09,
+    "probability_rule": "p[0]=1-mono[0]; p[k]=clip(mono[k-1]-mono[k],0,None); p[-1]=mono[-1]; then normalise by sum+eps"
+  },
+  "random_forest": {
+    "file": "rf_model.pkl",
+    "n_features_in": 20,
+    "features": "preprocessing.extract_features(img) on the uint8 RGB image"
+  },
+  "ensemble": {
+    "members": [
+      "softmax",
+      "ordinal",
+      "random_forest"
+    ],
+    "rule": "(proba_a + proba_b + proba_rf) / 3, then argmax"
+  }
+}

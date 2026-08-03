@@ -1,0 +1,24 @@
+# tensorflow-cpu rather than tensorflow: same code path, but it skips the
+# bundled CUDA libraries, which cuts roughly 600 MB off the image and speeds
+# up cold starts on CPU only hardware. Swap to tensorflow==2.21.0 on GPU
+# hardware.
+tensorflow-cpu==2.21.0
+
+# Pinned to the version that pickled rf_model.pkl, a different minor version
+# will emit InconsistentVersionWarning and may fail to unpickle outright.
+scikit-learn==1.9.0
+
+# preprocessing.py needs local_binary_pattern for the random forest features.
+scikit-image==0.26.0
+
+# headless: no display in a server environment, and opencv-python would pull
+# in GUI libraries that are not installed there.
+opencv-python-headless==5.0.0.93
+
+joblib==1.5.3
+numpy==2.4.6
+
+fastapi==0.121.2
+uvicorn[standard]==0.38.0
+python-multipart==0.0.20
+pydantic==2.13.1

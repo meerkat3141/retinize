@@ -1,0 +1,47 @@
+.shell {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  background: var(--bg-page);
+}
+
+.shell__content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell__topbar {
+  padding: 26px 40px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shell__topbar h1 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.shell__topbar p {
+  margin-top: 4px;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+.shell__main {
+  flex: 1;
+  padding: 32px 40px 64px;
+  width: 100%;
+  max-width: 1180px;
+}
+
+@media (max-width: 860px) {
+  .shell__topbar {
+    padding: 20px 20px 16px;
+  }
+  .shell__main {
+    padding: 22px 20px 48px;
+  }
+}

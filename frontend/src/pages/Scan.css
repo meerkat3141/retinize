@@ -1,0 +1,150 @@
+.scan {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.scan__form,
+.scan__result {
+  padding: 30px 32px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.scan__section-title {
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.scan__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 560px) {
+  .scan__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.scan__field {
+  display: flex;
+  flex-direction: column;
+}
+
+.scan__field input,
+.scan__field textarea,
+.scan__field select {
+  width: 100%;
+}
+
+.scan__field input[type='file'] {
+  padding: 10px;
+  color: var(--ink-secondary);
+}
+
+.scan__field input[type='file']::file-selector-button {
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  margin-right: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.scan__field input[type='file']::file-selector-button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.scan__preview {
+  margin-top: 12px;
+  max-width: 220px;
+  max-height: 220px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+
+.scan__actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scan__result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.scan__eyebrow {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.scan__result-label {
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 700;
+  color: var(--ink);
+  text-transform: capitalize;
+}
+
+.scan__result-description {
+  color: var(--ink-secondary);
+  font-size: 0.98rem;
+  max-width: 60ch;
+}
+
+.scan__result-confidence {
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+}
+
+.scan__result-confidence strong {
+  color: var(--ink);
+}
+
+.scan__override-summary {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scan__override-summary p {
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.scan__override-note {
+  color: var(--ink-secondary) !important;
+  font-style: italic;
+}
+
+.scan__review {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.scan__review h3 {
+  font-size: 1rem;
+  color: var(--ink);
+}
